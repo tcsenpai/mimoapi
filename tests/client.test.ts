@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { HTTPClient } from "../src/client.js";
-import { MiMoError, RateLimitError, BadRequestError, NetworkError, isRetryable } from "../src/errors.js";
+import { MiMoError, RateLimitError, BadRequestError, InternalServerError, NetworkError, isRetryable } from "../src/errors.js";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Test helpers
@@ -184,7 +184,7 @@ describe("HTTPClient", () => {
 describe("isRetryable", () => {
   it("returns true for transient errors", () => {
     expect(isRetryable(new RateLimitError({}))).toBe(true);
-    expect(isRetryable(new MiMoError("err", 500))).toBe(true);
+    expect(isRetryable(new InternalServerError({}))).toBe(true);
     expect(isRetryable(new NetworkError("timeout"))).toBe(true);
   });
 

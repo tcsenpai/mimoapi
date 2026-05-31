@@ -1,4 +1,4 @@
-import type { MiMoConfig } from "./types.js";
+import type { MiMoConfig, MiMoErrorResponse } from "./types.js";
 import { createApiError, isRetryable, NetworkError, type MiMoError } from "./errors.js";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -27,16 +27,16 @@ export class HTTPClient {
   readonly timeout: number;
   readonly maxRetries: number;
   readonly defaultHeaders: Record<string, string>;
-  private _fetch: typeof globalThis.fetch;
+  private _fetch: typeof fetch;
 
   constructor(config: MiMoConfig) {
-    this.apiKey = config.apiKey ?? getEnvApiKey();
-    if (!this.apiKey) {
+    const key = config.apiKey ?? getEnvApiKey();
+    if (!key) {
       throw new Error(
         "MiMo API key is required. Pass `apiKey` in the config or set the MIMO_API_KEY environment variable.",
       );
     }
-
+    this.apiKey = key;
     this.baseURL = (config.baseURL ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
     this.timeout = config.timeout ?? DEFAULT_TIMEOUT;
     this.maxRetries = config.maxRetries ?? DEFAULT_MAX_RETRIES;
@@ -131,7 +131,7 @@ export class HTTPClient {
 
   private async parseErrorResponse(response: Response): Promise<MiMoError> {
     const headers = toHeadersRecord(response.headers);
-    let body: { error?: { message: string; type: string; code: string } } | undefined;
+    let body: { error: { message: string; type: string; code: string } } | undefined;
 
     try {
       body = await response.json();
@@ -139,7 +139,7 @@ export class HTTPClient {
       // Response body isn't JSON — that's fine
     }
 
-    return createApiError(response.status, headers, body);
+    return createApiError(response.status, headers, body as MiMoErrorResponse | undefined);
   }
 
   private getRetryDelay(attempt: number, error: unknown): number {
@@ -161,11 +161,12 @@ export class HTTPClient {
 // ──────────────────────────────────────────────────────────────────────────────
 
 function getEnvApiKey(): string | undefined {
-  // Support both MIMO_API_KEY and lower-case variant
-  if (typeof process !== "undefined" && process.env) {
+  try {
+    // @ts-ignore — works in Node, silent in browser
     return process.env.MIMO_API_KEY ?? process.env.mimo_api_key;
+  } catch {
+    return undefined;
   }
-  return undefined;
 }
 
 function toHeadersRecord(headers: Headers): Record<string, string> {
