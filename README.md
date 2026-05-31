@@ -1,18 +1,38 @@
-# mimo-api
+<p align="center">
+  <img src="https://raw.githubusercontent.com/tcsenpai/mimoapi/main/.github/logo.png" alt="mimo-api" width="120" />
+</p>
 
-The state-of-the-art TypeScript SDK for the [Xiaomi MiMo](https://platform.xiaomimimo.com) Platform API — unofficial, open-source, and community-built.
+<h1 align="center">mimo-api</h1>
 
-MiMo delivers state-of-the-art reasoning, multimodal understanding, speech synthesis, and tool-calling capabilities through both **OpenAI-compatible** and **Anthropic-compatible** API endpoints.
+<p align="center">
+  The <strong>state-of-the-art</strong> TypeScript SDK for the <a href="https://platform.xiaomimimo.com">Xiaomi MiMo</a> Platform API.
+</p>
+
+<p align="center">
+  Unofficial · open-source · community-built · not affiliated with Xiaomi
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/mimo-api"><img src="https://img.shields.io/npm/v/mimo-api?style=flat-square&color=cb3837&logo=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/mimo-api"><img src="https://img.shields.io/npm/dm/mimo-api?style=flat-square&color=cb3837&logo=npm" alt="npm downloads" /></a>
+  <a href="https://bundlephobia.com/package/mimo-api"><img src="https://img.shields.io/bundlephobia/minzip/mimo-api?style=flat-square&color=256029&logo=webpack&logoColor=white" alt="bundle size" /></a>
+  <a href="https://github.com/tcsenpai/mimoapi/blob/main/LICENSE"><img src="https://img.shields.io/github/license/tcsenpai/mimoapi?style=flat-square" alt="license" /></a>
+  <a href="https://github.com/tcsenpai/mimoapi/actions"><img src="https://img.shields.io/github/actions/workflow/status/tcsenpai/mimoapi/ci.yml?style=flat-square&logo=github" alt="CI" /></a>
+  <a href="https://typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-5.4+-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+  <a href="https://platform.xiaomimimo.com"><img src="https://img.shields.io/badge/MiMo-V2.5-orange?style=flat-square" alt="MiMo V2.5" /></a>
+</p>
+
+---
 
 ## Features
 
-| Feature | Supported |
+| Feature | |
 |---|---|
 | Chat completions (OpenAI-compatible) | ✅ |
 | Messages (Anthropic-compatible) | ✅ |
-| Streaming (SSE) | ✅ |
-| Thinking / Chain-of-thought | ✅ |
-| Function calling / Tool use | ✅ |
+| Streaming with async generators | ✅ |
+| Thinking / chain-of-thought | ✅ |
+| Function calling / tool use | ✅ |
 | Web search | ✅ |
 | Image understanding | ✅ |
 | Video understanding | ✅ |
@@ -37,99 +57,74 @@ MiMo delivers state-of-the-art reasoning, multimodal understanding, speech synth
 | `mimo-v2.5-tts-voicedesign` | Voice design | 8K | 8K |
 | `mimo-v2-tts` | Speech synthesis (legacy) | 8K | 8K |
 
-## Quick Start
-
-### Install
+## Install
 
 ```bash
 npm install mimo-api
-# or
+```
+
+```bash
 pnpm add mimo-api
-# or
+```
+
+```bash
 yarn add mimo-api
 ```
 
-### Basic Usage
+```bash
+bun add mimo-api
+```
+
+## Quick Start
 
 ```ts
 import { MiMo } from "mimo-api";
 
 const mimo = new MiMo({
-  apiKey: process.env.MIMO_API_KEY, // or pass directly
+  apiKey: process.env.MIMO_API_KEY,
 });
 
-// Simple chat — returns the assistant's reply as a string
+// Simple chat
 const reply = await mimo.chat("What is the meaning of life?");
 console.log(reply);
-```
 
-### Streaming
-
-```ts
-// Stream tokens as they arrive
+// Streaming
 for await (const token of mimo.chatStream("Tell me a story")) {
   process.stdout.write(token);
 }
-```
 
-### Streaming with Reasoning
-
-```ts
-// Get both thinking and content tokens
+// Streaming with reasoning
 for await (const part of mimo.chatStreamWithReasoning("Solve: 2x + 5 = 15")) {
-  if (part.type === "reasoning") {
-    process.stdout.write(`💭 ${part.text}`);
-  } else {
-    process.stdout.write(part.text);
-  }
+  if (part.type === "reasoning") console.log(`💭 ${part.text}`);
+  else process.stdout.write(part.text);
 }
 ```
 
-## Advanced Usage
+## Usage
 
 ### OpenAI-Compatible API
-
-For full control, use the OpenAI-compatible endpoint directly:
 
 ```ts
 import { MiMo } from "mimo-api";
 
 const mimo = new MiMo({ apiKey: process.env.MIMO_API_KEY });
 
-// Non-streaming
 const completion = await mimo.openai.create({
   model: "mimo-v2.5-pro",
   messages: [
     { role: "system", content: "You are a helpful assistant." },
     { role: "user", content: "Explain quantum computing" },
   ],
-  temperature: 1.0,
-  max_completion_tokens: 2048,
   thinking: { type: "enabled" },
 });
 
 console.log(completion.choices[0].message.content);
-console.log(completion.choices[0].message.reasoning_content); // thinking trace
-
-// Streaming
-const stream = await mimo.openai.createStream({
-  model: "mimo-v2.5-pro",
-  messages: [{ role: "user", content: "Write a haiku" }],
-});
-
-for await (const chunk of stream) {
-  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");
-}
+console.log(completion.choices[0].message.reasoning_content);
 ```
 
 ### Anthropic-Compatible API
 
 ```ts
-import { MiMo } from "mimo-api";
-
-const mimo = new MiMo({ apiKey: process.env.MIMO_API_KEY });
-
-// Non-streaming
 const message = await mimo.anthropic.create({
   model: "mimo-v2.5-pro",
   max_tokens: 1024,
@@ -138,55 +133,123 @@ const message = await mimo.anthropic.create({
 });
 
 console.log(message.content[0].type === "text" ? message.content[0].text : "");
-
-// Streaming
-const stream = await mimo.anthropic.createStream({
-  model: "mimo-v2.5",
-  max_tokens: 1024,
-  messages: [{ role: "user", content: "Tell me a joke" }],
-});
-
-for await (const event of stream) {
-  if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-    process.stdout.write(event.delta.text);
-  }
-}
 ```
 
-### Function Calling / Tool Use
+### Function Calling
 
 ```ts
-const tools = [
-  {
-    type: "function" as const,
+const result = await mimo.chatWithTools(
+  [{ role: "user", content: "What's the weather in Tokyo?" }],
+  [{
+    type: "function",
     function: {
       name: "get_weather",
       description: "Get current weather for a city",
       parameters: {
         type: "object",
-        properties: {
-          city: { type: "string", description: "City name" },
-        },
+        properties: { city: { type: "string" } },
         required: ["city"],
       },
     },
-  },
-];
-
-// Automatic tool-calling loop
-const result = await mimo.chatWithTools(
-  [{ role: "user", content: "What's the weather in Tokyo?" }],
-  tools,
+  }],
   async (call) => {
-    if (call.function.name === "get_weather") {
-      const { city } = JSON.parse(call.function.arguments);
-      return JSON.stringify({ city, temperature: "22°C", condition: "Sunny" });
-    }
-    throw new Error(`Unknown tool: ${call.function.name}`);
+    const { city } = JSON.parse(call.function.arguments);
+    return JSON.stringify({ city, temperature: "22°C", condition: "Sunny" });
   },
 );
+```
 
-console.log(result); // The model's final answer incorporating tool results
+### Image Understanding
+
+```ts
+const completion = await mimo.openai.create({
+  model: "mimo-v2.5",
+  messages: [{
+    role: "user",
+    content: [
+      { type: "image_url", image_url: { url: "https://example.com/photo.jpg" } },
+      { type: "text", text: "What's in this image?" },
+    ],
+  }],
+});
+```
+
+### Video Understanding
+
+```ts
+const completion = await mimo.openai.create({
+  model: "mimo-v2.5",
+  messages: [{
+    role: "user",
+    content: [
+      {
+        type: "video_url",
+        video_url: { url: "https://example.com/clip.mp4" },
+        fps: 2,
+        media_resolution: "default",
+      },
+      { type: "text", text: "Describe what happens in this video" },
+    ],
+  }],
+});
+```
+
+### Audio Understanding
+
+```ts
+const completion = await mimo.openai.create({
+  model: "mimo-v2.5",
+  messages: [{
+    role: "user",
+    content: [
+      { type: "input_audio", input_audio: { data: "https://example.com/audio.wav" } },
+      { type: "text", text: "Transcribe this audio" },
+    ],
+  }],
+});
+```
+
+### Text-to-Speech
+
+```ts
+const completion = await mimo.openai.create({
+  model: "mimo-v2.5-tts",
+  messages: [
+    { role: "user", content: "Speak in a warm, friendly tone." },
+    { role: "assistant", content: "Hello! Welcome to MiMo." },
+  ],
+  audio: { format: "wav", voice: "Chloe" },
+});
+
+const audioData = completion.choices[0].message.audio?.data;
+if (audioData) {
+  const buffer = Buffer.from(audioData, "base64");
+  // Save or play...
+}
+```
+
+### Voice Design & Cloning
+
+```ts
+// Voice design — no audio sample needed
+await mimo.openai.create({
+  model: "mimo-v2.5-tts-voicedesign",
+  messages: [
+    { role: "user", content: "A warm, middle-aged female with a gentle British accent." },
+    { role: "assistant", content: "Once upon a time..." },
+  ],
+  audio: { format: "wav", optimize_text_preview: true },
+});
+
+// Voice clone — pass a base64 audio sample
+await mimo.openai.create({
+  model: "mimo-v2.5-tts-voiceclone",
+  messages: [
+    { role: "user", content: "" },
+    { role: "assistant", content: "This is a cloned voice." },
+  ],
+  audio: { format: "wav", voice: "data:audio/wav;base64,<BASE64>" },
+});
 ```
 
 ### Web Search
@@ -198,141 +261,17 @@ const completion = await mimo.openai.create({
   tools: [{ type: "web_search", web_search: { enabled: true } }],
 });
 
-const message = completion.choices[0].message;
-console.log(message.content);
-// Check annotations for source URLs
-if (message.annotations) {
-  for (const annotation of message.annotations) {
-    console.log(`Source: ${annotation.title} — ${annotation.url}`);
-  }
+for (const annotation of completion.choices[0].message.annotations ?? []) {
+  console.log(`${annotation.title} — ${annotation.url}`);
 }
 ```
 
-### Image Understanding
-
-```ts
-const completion = await mimo.openai.create({
-  model: "mimo-v2.5",
-  messages: [
-    {
-      role: "user",
-      content: [
-        {
-          type: "image_url",
-          image_url: { url: "https://example.com/photo.jpg" },
-        },
-        { type: "text", text: "What's in this image?" },
-      ],
-    },
-  ],
-});
-
-console.log(completion.choices[0].message.content);
-```
-
-### Video Understanding
-
-```ts
-const completion = await mimo.openai.create({
-  model: "mimo-v2.5",
-  messages: [
-    {
-      role: "user",
-      content: [
-        {
-          type: "video_url",
-          video_url: { url: "https://example.com/clip.mp4" },
-          fps: 2,
-          media_resolution: "default",
-        },
-        { type: "text", text: "Describe what happens in this video" },
-      ],
-    },
-  ],
-});
-```
-
-### Audio Understanding
-
-```ts
-const completion = await mimo.openai.create({
-  model: "mimo-v2.5",
-  messages: [
-    {
-      role: "user",
-      content: [
-        {
-          type: "input_audio",
-          input_audio: {
-            data: "https://example.com/audio.wav",
-            format: "wav",
-          },
-        },
-        { type: "text", text: "Transcribe and describe this audio" },
-      ],
-    },
-  ],
-});
-```
-
-### Text-to-Speech (TTS)
-
-```ts
-// Built-in voice
-const completion = await mimo.openai.create({
-  model: "mimo-v2.5-tts",
-  messages: [
-    { role: "user", content: "Speak in a warm, friendly tone." },
-    { role: "assistant", content: "Hello! Welcome to MiMo, your AI assistant." },
-  ],
-  audio: { format: "wav", voice: "Chloe" },
-});
-
-// Decode the base64 audio
-const audioData = completion.choices[0].message.audio?.data;
-if (audioData) {
-  const buffer = Buffer.from(audioData, "base64");
-  // Save or play the audio...
-}
-```
-
-#### Voice Design
-
-```ts
-const completion = await mimo.openai.create({
-  model: "mimo-v2.5-tts-voicedesign",
-  messages: [
-    { role: "user", content: "A warm, middle-aged female narrator with a gentle British accent." },
-    { role: "assistant", content: "Once upon a time, in a land far away..." },
-  ],
-  audio: { format: "wav", optimize_text_preview: true },
-});
-```
-
-#### Voice Cloning
-
-```ts
-const completion = await mimo.openai.create({
-  model: "mimo-v2.5-tts-voiceclone",
-  messages: [
-    { role: "user", content: "" },
-    { role: "assistant", content: "This is a test of voice cloning." },
-  ],
-  audio: {
-    format: "wav",
-    voice: "data:audio/wav;base64,<BASE64_ENCODED_SAMPLE>",
-  },
-});
-```
-
-### Structured Output (JSON Mode)
+### Structured Output
 
 ```ts
 const completion = await mimo.openai.create({
   model: "mimo-v2.5-pro",
-  messages: [
-    { role: "user", content: "List 3 programming languages with their years of creation." },
-  ],
+  messages: [{ role: "user", content: "List 3 programming languages with their creation years." }],
   response_format: { type: "json_object" },
 });
 
@@ -341,18 +280,14 @@ const data = JSON.parse(completion.choices[0].message.content!);
 
 ## Error Handling
 
-The SDK throws typed errors for every failure mode documented in the MiMo API:
-
 ```ts
 import { MiMo, RateLimitError, AuthenticationError, ContentFilterError } from "mimo-api";
-
-const mimo = new MiMo({ apiKey: process.env.MIMO_API_KEY });
 
 try {
   await mimo.chat("Hello");
 } catch (error) {
   if (error instanceof RateLimitError) {
-    console.error(`Rate limited. Retry after ${error.retryAfter}s`);
+    console.error(`Rate limited — retry after ${error.retryAfter}s`);
   } else if (error instanceof AuthenticationError) {
     console.error("Invalid API key");
   } else if (error instanceof ContentFilterError) {
@@ -361,7 +296,7 @@ try {
 }
 ```
 
-| Error Class | Status | Description |
+| Error | Status | |
 |---|---|---|
 | `BadRequestError` | 400 | Invalid request format or parameters |
 | `AuthenticationError` | 401 | Missing or invalid API key |
@@ -378,58 +313,35 @@ try {
 
 ```ts
 const mimo = new MiMo({
-  // API key (falls back to MIMO_API_KEY env var)
-  apiKey: "your-api-key",
-
-  // Base URL (default: https://api.xiaomimimo.com)
-  baseURL: "https://api.xiaomimimo.com",
-
-  // Default model (default: "mimo-v2.5-pro")
-  model: "mimo-v2.5-pro",
-
-  // Default parameters
-  temperature: 1.0,
-  topP: 0.95,
+  apiKey: "your-api-key",       // or set MIMO_API_KEY env var
+  baseURL: "https://api.xiaomimimo.com",  // default
+  model: "mimo-v2.5-pro",       // default model
+  temperature: 1.0,              // 0–1.5
+  topP: 0.95,                    // 0.01–1.0
   maxCompletionTokens: 4096,
-
-  // Request settings
-  timeout: 300_000, // 5 minutes (default)
-  maxRetries: 3,    // Retry on transient errors (default)
-
-  // Custom headers (e.g., for analytics)
-  defaultHeaders: {
-    "X-My-App": "my-app/v1.0",
-  },
-
-  // Custom fetch (for proxies or testing)
-  fetch: customFetch,
+  timeout: 300_000,              // 5 minutes
+  maxRetries: 3,                 // retry on transient errors
+  defaultHeaders: {},            // custom headers
+  fetch: customFetch,            // custom fetch impl
 });
 ```
 
-## Pricing
-
-Pricing is per-token, with significant discounts for cached inputs. See the [official pricing page](https://platform.xiaomimimo.com/docs/en-US/pricing) for current rates.
-
 ## API Reference
 
-### `MiMo`
-
-The main client class. Entry point for all API interactions.
-
-#### Methods
-
-| Method | Returns | Description |
+| Method | Returns | |
 |---|---|---|
-| `chat(message, options?)` | `Promise<string>` | Send a message, get a text reply |
-| `chatStream(message, options?)` | `AsyncGenerator<string>` | Stream text tokens |
-| `chatStreamWithReasoning(message, options?)` | `AsyncGenerator<{type, text}>` | Stream reasoning + content |
-| `chatWithTools(messages, tools, handler, options?)` | `Promise<string>` | Automatic tool-calling loop |
-| `openai.create(request)` | `Promise<ChatCompletion>` | OpenAI-compatible completion |
-| `openai.createStream(request)` | `Promise<AsyncIterable<ChatCompletionChunk>>` | OpenAI-compatible streaming |
-| `openai.createStreamAndCollect(request)` | `Promise<ChatCompletion & {chunks}>` | Stream + collect into one object |
-| `anthropic.create(request)` | `Promise<Anthropic.Message>` | Anthropic-compatible message |
-| `anthropic.createStream(request)` | `Promise<AsyncIterable<Anthropic.StreamEvent>>` | Anthropic-compatible streaming |
-| `anthropic.createStreamAndCollect(request)` | `Promise<Anthropic.Message & {events}>` | Stream + collect into one object |
+| `mimo.chat(msg, opts?)` | `Promise<string>` | Quick text chat |
+| `mimo.chatStream(msg, opts?)` | `AsyncGenerator<string>` | Stream text tokens |
+| `mimo.chatStreamWithReasoning(msg, opts?)` | `AsyncGenerator<{type, text}>` | Stream reasoning + content |
+| `mimo.chatWithTools(msgs, tools, handler, opts?)` | `Promise<string>` | Auto tool-calling loop |
+| `mimo.openai.create(req)` | `Promise<ChatCompletion>` | OpenAI-compatible |
+| `mimo.openai.createStream(req)` | `AsyncIterable<ChatCompletionChunk>` | OpenAI streaming |
+| `mimo.openai.createStreamAndCollect(req)` | `Promise<ChatCompletion>` | Stream + collect |
+| `mimo.anthropic.create(req)` | `Promise<Anthropic.Message>` | Anthropic-compatible |
+| `mimo.anthropic.createStream(req)` | `AsyncIterable<Anthropic.StreamEvent>` | Anthropic streaming |
+| `mimo.anthropic.createStreamAndCollect(req)` | `Promise<Anthropic.Message>` | Stream + collect |
+
+Full API docs: [`docs/`](./docs/)
 
 ## Requirements
 
