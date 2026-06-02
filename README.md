@@ -309,6 +309,23 @@ try {
 | `ServiceUnavailableError` | 503 | Server overloaded |
 | `NetworkError` | 0 | Connection or timeout failure |
 
+## Usage & Limits
+
+```ts
+// Check API key validity + token usage from a minimal request
+const usage = await mimo.checkUsage();
+console.log(usage.ok);                // true = API key works
+console.log(usage.model);             // "mimo-v2.5-pro"
+console.log(usage.usage.prompt_tokens); // e.g. 5
+
+// Get rate limits and model info
+const limits = mimo.limits();
+console.log(limits.rpm);               // 100
+console.log(limits.tpm);               // 10_000_000
+console.log(limits.models["mimo-v2.5"].contextLength); // 1_000_000
+console.log(limits.models["mimo-v2.5"].capabilities); // ["text", "image", "video", ...]
+```
+
 ## Configuration
 
 ```ts
@@ -334,6 +351,8 @@ const mimo = new MiMo({
 | `mimo.chatStream(msg, opts?)` | `AsyncGenerator<string>` | Stream text tokens |
 | `mimo.chatStreamWithReasoning(msg, opts?)` | `AsyncGenerator<{type, text}>` | Stream reasoning + content |
 | `mimo.chatWithTools(msgs, tools, handler, opts?)` | `Promise<string>` | Auto tool-calling loop |
+| `mimo.checkUsage(model?)` | `Promise<UsageInfo>` | API key check + token usage |
+| `mimo.limits()` | `LimitsInfo` | Rate limits + model info |
 | `mimo.openai.create(req)` | `Promise<ChatCompletion>` | OpenAI-compatible |
 | `mimo.openai.createStream(req)` | `AsyncIterable<ChatCompletionChunk>` | OpenAI streaming |
 | `mimo.openai.createStreamAndCollect(req)` | `Promise<ChatCompletion>` | Stream + collect |

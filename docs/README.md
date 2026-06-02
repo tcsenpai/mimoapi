@@ -16,6 +16,12 @@ Welcome to the mimo-api docs. Pick what you need:
 | [Error Handling](./errors.md) | Typed errors, retry logic, troubleshooting |
 | [Configuration](./configuration.md) | All options, environment variables, custom fetch |
 
+## Utilities
+
+| | |
+|---|---|
+| [Usage & Limits](./usage.md) | Check API key, token usage, rate limits, model info |
+
 ## Quick Links
 
 - [npm package](https://www.npmjs.com/package/mimo-api)

@@ -316,6 +316,124 @@ export class MiMo {
   }
 
   // ────────────────────────────────────────────────────────────────────────
+  // Convenience: usage & limits
+  // ────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Check API key validity and get token usage from a minimal request.
+   *
+   * Sends a tiny prompt ("hi") to the API and returns the usage breakdown.
+   * Useful for verifying your API key works and estimating costs.
+   *
+   * @param model - Model to test against. Defaults to the client's default model.
+   * @returns Token usage from a minimal request.
+   *
+   * @example
+   * ```ts
+   * const usage = await mimo.checkUsage();
+   * console.log(`Prompt: ${usage.prompt_tokens}, Completion: ${usage.completion_tokens}`);
+   * console.log(`API key valid: ${usage.ok}`);
+   * ```
+   */
+  async checkUsage(model?: MiMoModel): Promise<{
+    ok: boolean;
+    model: string;
+    usage: import("./types.js").Usage;
+  }> {
+    const completion = await this.openai.create({
+      model,
+      messages: [{ role: "user", content: "hi" }],
+      max_completion_tokens: 1,
+    });
+
+    return {
+      ok: true,
+      model: completion.model,
+      usage: completion.usage ?? {
+        prompt_tokens: 0,
+        completion_tokens: 0,
+        total_tokens: 0,
+      },
+    };
+  }
+
+  /**
+   * Get rate limit and context window info for all MiMo models.
+   *
+   * Returns static data from the MiMo platform docs — useful for display,
+   * cost estimation, or choosing the right model for a task.
+   *
+   * @returns Model info including rate limits, context windows, and capabilities.
+   *
+   * @example
+   * ```ts
+   * const limits = mimo.limits();
+   * for (const [id, info] of Object.entries(limits.models)) {
+   *   console.log(`${id}: ${info.contextLength} ctx, ${info.rpm} RPM`);
+   * }
+   * ```
+   */
+  limits(): {
+    rpm: number;
+    tpm: number;
+    models: Record<string, {
+      contextLength: number;
+      maxOutput: number;
+      category: string;
+      capabilities: string[];
+    }>;
+  } {
+    return {
+      rpm: 100,
+      tpm: 10_000_000,
+      models: {
+        "mimo-v2.5-pro": {
+          contextLength: 1_000_000,
+          maxOutput: 131_072,
+          category: "Text Generation — Reasoning",
+          capabilities: ["text", "thinking", "streaming", "function-calling", "structured-output", "web-search"],
+        },
+        "mimo-v2.5": {
+          contextLength: 1_000_000,
+          maxOutput: 131_072,
+          category: "Multimodal — Full Modal Understanding",
+          capabilities: ["text", "image", "video", "audio", "thinking", "streaming", "function-calling", "structured-output", "web-search"],
+        },
+        "mimo-v2-flash": {
+          contextLength: 256_000,
+          maxOutput: 65_536,
+          category: "Text Generation — Fast",
+          capabilities: ["text", "thinking", "streaming", "function-calling", "structured-output", "web-search"],
+        },
+        "mimo-v2.5-tts": {
+          contextLength: 8_192,
+          maxOutput: 8_192,
+          category: "Speech Synthesis",
+          capabilities: ["tts", "built-in-voices", "style-control"],
+        },
+        "mimo-v2.5-tts-voiceclone": {
+          contextLength: 8_192,
+          maxOutput: 8_192,
+          category: "Speech Synthesis — Voice Cloning",
+          capabilities: ["tts", "voice-cloning"],
+        },
+        "mimo-v2.5-tts-voicedesign": {
+          contextLength: 8_192,
+          maxOutput: 8_192,
+          category: "Speech Synthesis — Voice Design",
+          capabilities: ["tts", "voice-design", "optimize-text-preview"],
+        },
+        "mimo-v2-tts": {
+          contextLength: 8_192,
+          maxOutput: 8_192,
+          category: "Speech Synthesis (Legacy)",
+          capabilities: ["tts", "built-in-voices"],
+        },
+      },
+    };
+  }
+
+  // ────────────────────────────────────────────────────────────────────────
   // Helpers
   // ────────────────────────────────────────────────────────────────────────
 
